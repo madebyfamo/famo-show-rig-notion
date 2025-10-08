@@ -1,0 +1,18 @@
+{
+  "name": "famo-show-rig-notion",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "FAMO Show Rig \u2014 Notion: deterministic, add-only Notion wiring for The FAMO Show.",
+  "main": "index.js",
+  "scripts": {
+    "run:all": "node index.js run-all",
+    "quicklinks": "node index.js quicklinks",
+    "toc": "node index.js toc",
+    "reparent": "node index.js reparent",
+    "props": "node index.js props"
+  },
+  "dependencies": {
+    "@notionhq/client": "^2.2.14",
+    "dotenv": "^16.4.5"
+  }
+}
