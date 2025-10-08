@@ -1,9 +1,16 @@
 {
   "version": "2.0.0",
   "tasks": [
+    // Setup Tasks
     { "label": "Quick Links", "type": "shell", "command": "npm run quicklinks", "group": "build" },
     { "label": "TOC", "type": "shell", "command": "npm run toc", "group": "build" },
     { "label": "Reparent", "type": "shell", "command": "npm run reparent", "group": "build" },
-    { "label": "Props", "type": "shell", "command": "npm run props", "group": "build" }
+    { "label": "Props", "type": "shell", "command": "npm run props", "group": "build" },
+    
+    // Utility Tasks
+    { "label": "🔍 Audit Workspace", "type": "shell", "command": "npm run audit", "group": "test", "presentation": { "reveal": "always", "panel": "new" } },
+    { "label": "📊 Content Stats", "type": "shell", "command": "npm run stats", "group": "test", "presentation": { "reveal": "always", "panel": "new" } },
+    { "label": "🧹 Check Archived", "type": "shell", "command": "npm run clean", "group": "test" },
+    { "label": "❓ Help", "type": "shell", "command": "npm run help", "group": "test" }
   ]
 }

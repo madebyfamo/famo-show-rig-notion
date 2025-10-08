@@ -1,8 +1,15 @@
 {
 	"folders": [
 		{
-			"path": ".."
+			"name": "FAMO Show Rig - Notion",
+			"path": "."
 		}
 	],
-	"settings": {}
+	"settings": {
+		"files.exclude": {
+			"**/.DS_Store": true,
+			"**/node_modules": true,
+			"**/*.log": true
+		}
+	}
 }

@@ -1,0 +1,117 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FAMO Show Rig - Notion Workspace Schema",
+  "description": "Schema definition for the FAMO Show Hub workspace structure",
+  "type": "object",
+  "properties": {
+    "hub": {
+      "type": "object",
+      "description": "Main FAMO Show Hub page",
+      "properties": {
+        "id": "string",
+        "title": "FAMO Show Hub 🎬",
+        "sections": {
+          "type": "array",
+          "items": [
+            "Canon & Documentation (the Books)",
+            "Quick Links — Canon",
+            "Table of Contents"
+          ]
+        }
+      }
+    },
+    "pages": {
+      "type": "object",
+      "properties": {
+        "overview": {
+          "id": "string",
+          "title": "00 | The FAMO Show — Overview 🎬",
+          "parent": "hub"
+        },
+        "metrics": {
+          "id": "string",
+          "title": "📊 Metrics Dashboard — The FAMO Show",
+          "parent": "hub"
+        },
+        "filmStudy": {
+          "id": "string",
+          "title": "🎞️ Film Study — Weekly",
+          "parent": "hub"
+        }
+      }
+    },
+    "databases": {
+      "type": "object",
+      "properties": {
+        "playbook": {
+          "id": "string",
+          "title": "📚 Playbook Canon v2",
+          "parent": "hub",
+          "properties": {
+            "Name": "title"
+          }
+        },
+        "contentPieces": {
+          "id": "string",
+          "title": "🚀 Content Pieces",
+          "parent": "hub",
+          "properties": {
+            "Name": "title",
+            "Status": "select",
+            "QC — Hook<3s": "checkbox",
+            "QC — 8–10s beat": "checkbox",
+            "QC — Color pass": "checkbox",
+            "QC — Loudness": "checkbox",
+            "QC — Captions": "checkbox",
+            "QC — End-card": "checkbox",
+            "QC — Export preset": "checkbox",
+            "DoD Complete": "checkbox",
+            "Metrics — Hook 3s (%)": "number (percent)",
+            "Metrics — Hold 8–10s (%)": "number (percent)",
+            "Metrics — Completion (%)": "number (percent)",
+            "Metrics — Cover CTR (%)": "number (percent)",
+            "Baseline — Hook 3s (%)": "number (percent)",
+            "Baseline — Hold 8–10s (%)": "number (percent)",
+            "Baseline — Completion (%)": "number (percent)",
+            "Baseline — Cover CTR (%)": "number (percent)"
+          },
+          "formulas": {
+            "DoD Complete": "and(prop('QC — Hook<3s'), prop('QC — 8–10s beat'), prop('QC — Color pass'), prop('QC — Loudness'), prop('QC — Captions'), prop('QC — End-card'), prop('QC — Export preset'))",
+            "Below Baseline?": "Compare each Metrics property to 90% of corresponding Baseline"
+          }
+        },
+        "seasonCapsules": {
+          "id": "string",
+          "title": "🍂 Season Capsules",
+          "parent": "hub",
+          "properties": {
+            "Name": "title"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "QCProperties": [
+      "QC — Hook<3s",
+      "QC — 8–10s beat",
+      "QC — Color pass",
+      "QC — Loudness",
+      "QC — Captions",
+      "QC — End-card",
+      "QC — Export preset"
+    ],
+    "MetricsProperties": [
+      "Metrics — Hook 3s (%)",
+      "Metrics — Hold 8–10s (%)",
+      "Metrics — Completion (%)",
+      "Metrics — Cover CTR (%)"
+    ],
+    "BaselineProperties": [
+      "Baseline — Hook 3s (%)",
+      "Baseline — Hold 8–10s (%)",
+      "Baseline — Completion (%)",
+      "Baseline — Cover CTR (%)"
+    ]
+  }
+}
