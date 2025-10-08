@@ -61,6 +61,7 @@ const pkg = JSON.parse(readFileSync(join(__dirname, 'package.json'), 'utf8'));
 const requiredScripts = [
   'quicklinks', 'toc', 'reparent', 'props', 'run:all',
   'hub:intro', 'seed:piece', 'qa',
+  'piece:new', 'pieces:batch', 'baseline:seed', 'capsule:seed', 'qa:share',
   'audit', 'stats', 'clean', 'help', 'open', 'docs:open'
 ];
 
@@ -78,6 +79,7 @@ const indexContent = readFileSync(join(__dirname, 'index.js'), 'utf8');
 
 const requiredFunctions = [
   'assertEnv',
+  'notionWrite',
   'getPageInfo',
   'getDatabaseInfo',
   'bookmarkOrLink',
@@ -91,6 +93,17 @@ const requiredFunctions = [
   'auditWorkspace',
   'getContentStats',
   'cleanArchived',
+  'parseArgs',
+  'getDbProps',
+  'hasProp',
+  'propIf',
+  'mergeProps',
+  'contentPieceBodyBlocks',
+  'cmdPieceNew',
+  'cmdPiecesBatch',
+  'cmdBaselineSeed',
+  'cmdCapsuleSeed',
+  'cmdQaShare',
   'run'
 ];
 
@@ -107,6 +120,7 @@ console.log('\n🔀 Checking command routing...');
 const commands = [
   'quicklinks', 'toc', 'reparent', 'props', 'run-all',
   'hub:intro', 'seed:piece', 'qa',
+  'piece:new', 'pieces:batch', 'baseline:seed', 'capsule:seed', 'qa:share',
   'audit', 'stats', 'clean'
 ];
 

@@ -608,6 +608,366 @@ async function qaReport() {
   }
 }
 
+// ========== NEW AUTOMATION COMMANDS (v0.3.0) ==========
+
+/**
+ * Parse command-line arguments after the command
+ * @returns {Object} Parsed arguments as key-value pairs
+ */
+function parseArgs() {
+  const out = {};
+  const args = process.argv.slice(3);
+  for (let i = 0; i < args.length; i++) {
+    let a = args[i];
+    if (!a.startsWith('--')) continue;
+    a = a.slice(2);
+    const eq = a.indexOf('=');
+    if (eq !== -1) {
+      out[a.slice(0, eq)] = a.slice(eq + 1);
+    } else {
+      const next = args[i + 1];
+      if (next && !next.startsWith('--')) { out[a] = next; i++; }
+      else out[a] = 'true';
+    }
+  }
+  return out;
+}
+
+/**
+ * Get database properties schema
+ * @param {string} dbId - Database ID
+ * @returns {Promise<Object>} Database properties object
+ */
+async function getDbProps(dbId) {
+  const db = await notion.databases.retrieve({ database_id: dbId });
+  return db.properties || {};
+}
+
+/**
+ * Check if property exists in schema
+ * @param {Object} props - Database properties
+ * @param {string} name - Property name
+ * @returns {boolean}
+ */
+function hasProp(props, name) { 
+  return Object.prototype.hasOwnProperty.call(props, name); 
+}
+
+/**
+ * Create property update object if property exists in schema
+ * @param {Object} dbProps - Database properties schema
+ * @param {string} name - Property name
+ * @param {*} value - Property value
+ * @returns {Object|null} Property update object or null if doesn't exist
+ */
+function propIf(dbProps, name, value) {
+  if (!hasProp(dbProps, name) || value === undefined || value === null) return null;
+  
+  const p = dbProps[name];
+  if (p.type === 'select') return { [name]: { select: value ? { name: String(value) } : null } };
+  if (p.type === 'multi_select') {
+    const arr = Array.isArray(value) ? value : String(value).split(',').map(s=>s.trim()).filter(Boolean);
+    return { [name]: { multi_select: arr.map(n => ({ name: n })) } };
+  }
+  if (p.type === 'date') return { [name]: { date: value ? { start: value } : null } };
+  if (p.type === 'checkbox') return { [name]: { checkbox: !!value } };
+  if (p.type === 'number') return { [name]: { number: Number(value) } };
+  if (p.type === 'relation') {
+    const arr = Array.isArray(value) ? value : [value];
+    return { [name]: { relation: arr.filter(Boolean).map(id => ({ id })) } };
+  }
+  if (p.type === 'title') return { [name]: { title: [{ type: 'text', text: { content: String(value) } }] } };
+  if (p.type === 'rich_text') return { [name]: { rich_text: [{ type: 'text', text: { content: String(value) } }] } };
+  return null;
+}
+
+/**
+ * Merge multiple property objects, filtering out nulls
+ * @param {Array<Object>} objs - Array of property objects
+ * @returns {Object} Merged properties
+ */
+function mergeProps(objs) {
+  return objs.reduce((acc, o) => (o ? Object.assign(acc, o) : acc), {});
+}
+
+/**
+ * Generate standard two-column Content Piece body blocks
+ * @returns {Array<Object>} Block objects for page content
+ */
+function contentPieceBodyBlocks() {
+  return [
+    {
+      object: 'block',
+      type: 'column_list',
+      column_list: {
+        children: [
+          {
+            object: 'block',
+            type: 'column',
+            column: {
+              children: [
+                { object: 'block', type: 'heading_3',
+                  heading_3: { rich_text: [{ type: 'text', text: { content: 'Switchboard — Synced (paste your synced block here)' } }] } },
+                { object: 'block', type: 'toggle',
+                  toggle: { rich_text: [{ type: 'text', text: { content: 'Notes / Script & Beats' } }], children: [{ object:'block', type:'paragraph', paragraph:{ rich_text: [] } }] } },
+                { object: 'block', type: 'toggle',
+                  toggle: {
+                    rich_text: [{ type: 'text', text: { content: 'Shot Checklist (optional)' } }],
+                    children: [
+                      { object: 'block', type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ type:'text', text:{ content:'Master static or virtual slider' } }] } },
+                      { object: 'block', type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ type:'text', text:{ content:'Push-in' } }] } },
+                      { object: 'block', type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ type:'text', text:{ content:'Lateral parallax' } }] } },
+                      { object: 'block', type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ type:'text', text:{ content:'Orbit 90°' } }] } },
+                      { object: 'block', type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ type:'text', text:{ content:'Macro insert' } }] } }
+                    ]
+                  } }
+              ]
+            }
+          },
+          {
+            object: 'block',
+            type: 'column',
+            column: {
+              children: [
+                { object: 'block', type: 'callout', callout: { icon:{type:'emoji',emoji:'📊'},
+                    rich_text:[{ type:'text', text:{ content:'Metrics (fill after publish): Hook 3s • Hold 8–10s • Completion • Cover CTR' } }], color:'default' } },
+                { object: 'block', type: 'callout', callout: { icon:{type:'emoji',emoji:'🤝'},
+                    rich_text:[{ type:'text', text:{ content:'Sponsor Slots: [SPONSOR HERO] 3–5s • [SPONSOR LOWER-THIRD] • [SPONSOR CTA END]' } }], color:'default' } },
+                { object: 'block', type: 'callout', callout: { icon:{type:'emoji',emoji:'✅'},
+                    rich_text:[{ type:'text', text:{ content:'DoD / QC Gate: check all 7 QC boxes before publish' } }], color:'default' } },
+                { object: 'block', type: 'toggle', toggle: { rich_text:[{ type:'text', text:{ content:'Publish Log' } }],
+                    children: [
+                      { object:'block', type:'bulleted_list_item', bulleted_list_item:{ rich_text:[{ type:'text', text:{ content:'Publish Date:' } }] } },
+                      { object:'block', type:'bulleted_list_item', bulleted_list_item:{ rich_text:[{ type:'text', text:{ content:'Links — Published:' } }] } },
+                      { object:'block', type:'bulleted_list_item', bulleted_list_item:{ rich_text:[{ type:'text', text:{ content:'Notes:' } }] } }
+                    ] } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ];
+}
+
+/**
+ * COMMAND: piece:new
+ * Create a new Content Piece with full two-column body and properties
+ * @async
+ */
+async function cmdPieceNew() {
+  const dbId = assertEnv('CONTENT_DB_ID');
+  const args = parseArgs();
+  const title = args.title || args.name || 'Untitled Content Piece';
+  const date = args.date || args.publish || null;
+  const sponsor = args.sponsor || 'None';
+  const capsule = args.capsule || null;
+
+  const dbProps = await getDbProps(dbId);
+  const props = {};
+
+  Object.assign(props, propIf(dbProps, 'Name', title));
+  Object.assign(props, propIf(dbProps, 'Status', 'Draft'));
+  Object.assign(props, propIf(dbProps, 'Sponsor', sponsor));
+  Object.assign(props, propIf(dbProps, 'Publish Date', date));
+  Object.assign(props, propIf(dbProps, 'Show', 'The FAMO Show 🎬'));
+  if (capsule) Object.assign(props, propIf(dbProps, 'Season Capsule', capsule));
+
+  const page = await notionWrite('pages.create', 
+    (p) => notion.pages.create(p),
+    { parent: { database_id: dbId }, properties: props }
+  );
+  
+  await notionWrite('blocks.children.append',
+    (p) => notion.blocks.children.append(p),
+    { block_id: page.id, children: contentPieceBodyBlocks() }
+  );
+  
+  console.log(`✅ Created Content Piece: ${title}`);
+}
+
+/**
+ * Parse cadence list from comma-separated string
+ * @param {string} cadenceStr - Comma-separated cadence values
+ * @returns {Array<string>} Array of cadence values
+ */
+function parseCadenceList(cadenceStr) {
+  return cadenceStr.split(',').map(s => s.trim()).filter(Boolean);
+}
+
+/**
+ * Convert date to ISO string (YYYY-MM-DD)
+ * @param {Date|string} d - Date object or string
+ * @returns {string} ISO date string
+ */
+function dateISO(d) { 
+  return new Date(d).toISOString().slice(0,10); 
+}
+
+/**
+ * COMMAND: pieces:batch
+ * Create multiple Content Pieces on a schedule with motion cadence
+ * @async
+ */
+async function cmdPiecesBatch() {
+  const dbId = assertEnv('CONTENT_DB_ID');
+  const args = parseArgs();
+  const start = args.start || args.begin || dateISO(new Date());
+  const days = Number(args.days || 7);
+  const cadence = args.cadence ? parseCadenceList(args.cadence) : ['Lateral','Push/Pull','Static+Inserts','Hybrid'];
+  const sponsor = args.sponsor || 'None';
+
+  const dbProps = await getDbProps(dbId);
+  let created = 0;
+
+  for (let i = 0; i < days; i++) {
+    const dt = new Date(start);
+    dt.setDate(dt.getDate() + i);
+    const iso = dateISO(dt);
+    const motion = cadence[i % cadence.length];
+    const title = `${iso} — ${motion}`;
+
+    const props = {};
+    Object.assign(props, propIf(dbProps, 'Name', title));
+    Object.assign(props, propIf(dbProps, 'Status', 'Draft'));
+    Object.assign(props, propIf(dbProps, 'Sponsor', sponsor));
+    Object.assign(props, propIf(dbProps, 'Publish Date', iso));
+    Object.assign(props, propIf(dbProps, 'Show', 'The FAMO Show 🎬'));
+    Object.assign(props, propIf(dbProps, 'Motion Language', motion));
+
+    const page = await notionWrite('pages.create',
+      (p) => notion.pages.create(p),
+      { parent: { database_id: dbId }, properties: props }
+    );
+    
+    await notionWrite('blocks.children.append',
+      (p) => notion.blocks.children.append(p),
+      { block_id: page.id, children: contentPieceBodyBlocks() }
+    );
+    
+    created++;
+  }
+  
+  console.log(`✅ Created ${created} planned pieces starting ${start} (cadence=${cadence.join(' / ')})`);
+}
+
+/**
+ * COMMAND: baseline:seed
+ * Fill empty baseline percentage fields with default values
+ * @async
+ */
+async function cmdBaselineSeed() {
+  const dbId = assertEnv('CONTENT_DB_ID');
+  const args = parseArgs();
+  const defaults = {
+    'Baseline — Hook 3s (%)': args.hook ? Number(args.hook) : 0.40,
+    'Baseline — Hold 8–10s (%)': args.hold ? Number(args.hold) : 0.30,
+    'Baseline — Completion (%)': args.completion ? Number(args.completion) : 0.25,
+    'Baseline — Cover CTR (%)': args.ctr ? Number(args.ctr) : 0.08
+  };
+  
+  const dbProps = await getDbProps(dbId);
+  const want = Object.keys(defaults).filter(n => hasProp(dbProps, n));
+
+  let cursor = undefined, touched = 0, scanned = 0;
+  do {
+    const res = await notion.databases.query({ database_id: dbId, start_cursor: cursor });
+    for (const row of res.results) {
+      scanned++;
+      const updates = {};
+      for (const name of want) {
+        const v = row.properties[name];
+        const empty = !v || v.type !== 'number' || v.number === null;
+        if (empty) updates[name] = { number: defaults[name] };
+      }
+      if (Object.keys(updates).length) {
+        await notionWrite('pages.update',
+          (p) => notion.pages.update(p),
+          { page_id: row.id, properties: updates }
+        );
+        touched++;
+      }
+    }
+    cursor = res.has_more ? res.next_cursor : undefined;
+  } while (cursor);
+
+  console.log(`✅ Baselines seeded: ${touched} pages updated (scanned ${scanned}).`);
+}
+
+/**
+ * COMMAND: capsule:seed
+ * Create a new Season Capsule with guidance blocks
+ * @async
+ */
+async function cmdCapsuleSeed() {
+  const dbId = assertEnv('CAPSULES_DB_ID');
+  const args = parseArgs();
+  const title = args.title || args.name || 'New Season Capsule';
+  const palette = args.palette || '';
+  const lighting = args.lighting || '2:1';
+  const motion = args.motion || 'Lateral';
+
+  const dbProps = await getDbProps(dbId);
+  const props = {};
+  Object.assign(props, propIf(dbProps, 'Name', title));
+  Object.assign(props, propIf(dbProps, 'Palette', palette));
+  Object.assign(props, propIf(dbProps, 'Lighting', lighting));
+  Object.assign(props, propIf(dbProps, 'Motion Language', motion));
+  Object.assign(props, propIf(dbProps, 'Status', 'Active'));
+
+  const page = await notionWrite('pages.create',
+    (p) => notion.pages.create(p),
+    { parent: { database_id: dbId }, properties: props }
+  );
+
+  const guidance = [
+    { object:'block', type:'callout', callout:{ icon:{type:'emoji',emoji:'🧪'},
+      rich_text:[{ type:'text', text:{ content:`Season guidance — Palette: ${palette} • Lighting: ${lighting} • Motion: ${motion}`}}], color:'default' } },
+    { object:'block', type:'bulleted_list_item', bulleted_list_item:{ rich_text:[{ type:'text', text:{ content:'Motif: match-cut zoom monthly signature' } }] } },
+    { object:'block', type:'bulleted_list_item', bulleted_list_item:{ rich_text:[{ type:'text', text:{ content:'SFX tag: low whoosh + vinyl crackle' } }] } },
+    { object:'block', type:'bulleted_list_item', bulleted_list_item:{ rich_text:[{ type:'text', text:{ content:'Lighting ratio note: soften fill; 2:1 default' } }] } }
+  ];
+  
+  await notionWrite('blocks.children.append',
+    (p) => notion.blocks.children.append(p),
+    { block_id: page.id, children: guidance }
+  );
+
+  console.log(`✅ Seeded Season Capsule: ${title}`);
+}
+
+/**
+ * COMMAND: qa:share
+ * Check integration access to all configured pages and databases
+ * @async
+ */
+async function cmdQaShare() {
+  const ids = [
+    ['Hub page', process.env.HUB_PAGE_ID],
+    ['Overview page', process.env.OVERVIEW_PAGE_ID],
+    ['Metrics page', process.env.METRICS_PAGE_ID],
+    ['Film Study page', process.env.FILM_STUDY_PAGE_ID],
+    ['Playbook DB', process.env.PLAYBOOK_DB_ID],
+    ['Content Pieces DB', process.env.CONTENT_DB_ID],
+    ['Season Capsules DB', process.env.CAPSULES_DB_ID],
+  ].filter(([,id]) => id);
+
+  console.log('— QA: Notion access —');
+  for (const [label, id] of ids) {
+    try {
+      try { 
+        await notion.pages.retrieve({ page_id: id }); 
+      } catch { 
+        await notion.databases.retrieve({ database_id: id }); 
+      }
+      console.log(`✅ ${label}: ok`);
+    } catch (e) {
+      const code = e?.code || e?.status || 'error';
+      console.log(`❌ ${label}: ${code} (check sharing: invite the integration with Full access)`);
+    }
+  }
+}
+
 /**
  * Main entry point - routes commands to appropriate functions
  * @async
@@ -629,6 +989,11 @@ async function run() {
   if (cmd === 'audit') return auditWorkspace();
   if (cmd === 'stats') return getContentStats();
   if (cmd === 'clean') return cleanArchived();
+  if (cmd === 'piece:new') return cmdPieceNew();
+  if (cmd === 'pieces:batch') return cmdPiecesBatch();
+  if (cmd === 'baseline:seed') return cmdBaselineSeed();
+  if (cmd === 'capsule:seed') return cmdCapsuleSeed();
+  if (cmd === 'qa:share') return cmdQaShare();
   if (cmd === 'run-all') {
     await addQuickLinks();
     await addTOC();
@@ -647,12 +1012,18 @@ async function run() {
   console.log('  hub:intro   Add Hub intro + section headings');
   console.log('  seed:piece  Create template Content Piece');
   console.log('  run-all     Run all setup commands\n');
+  console.log('Automation Commands:');
+  console.log('  piece:new      Create new Content Piece with full body');
+  console.log('  pieces:batch   Create multiple pieces on schedule');
+  console.log('  baseline:seed  Fill empty baseline % fields');
+  console.log('  capsule:seed   Create new Season Capsule\n');
   console.log('Utility Commands:');
   console.log('  qa          QA report (Hub + Content Pieces)');
+  console.log('  qa:share    Check integration access to all resources');
   console.log('  audit       Audit workspace configuration');
   console.log('  stats       Get Content Pieces statistics');
   console.log('  clean       Check for archived items\n');
-  console.log('Usage: node index.js <command>');
+  console.log('Usage: node index.js <command> [--options]');
 }
 
 run().catch(err => {
