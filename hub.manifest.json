@@ -1,0 +1,44 @@
+{
+  "hubId": "d21006946383405386ceccd53b21f743",
+  "canon": {
+    "h2": "📚 Canon & Documentation (the Books)",
+    "quickLinksH3": "Quick Links — Canon",
+    "links": [
+      "00 | The FAMO Show — Overview 🎬",
+      "📚 Playbook Canon v2",
+      "🚀 Content Pieces",
+      "🍂 Season Capsules",
+      "📊 Metrics Dashboard — The FAMO Show",
+      "🎞️ Film Study — Weekly"
+    ]
+  },
+  "adjustables": {
+    "h2": "🎛 Adjustables Library (master list)",
+    "toggle": "Linked views (master Adjustables)",
+    "views": [
+      "Accent Colors — Hub View",
+      "Motion Language — Hub View",
+      "Lighting Ratios — Hub View",
+      "Type Behaviors — Hub View",
+      "Signature Transitions — Hub View",
+      "SFX Beds — Hub View"
+    ]
+  },
+  "governance": {
+    "h2": "Governance & Editions",
+    "order": [
+      "📊 Metrics Dashboard — The FAMO Show",
+      "🎞️ Film Study — Weekly",
+      "🚀 Content Pieces",
+      "📚 Playbook Canon v2",
+      "🍂 Season Capsules",
+      "00 | The FAMO Show — Overview 🎬",
+      "🧩 Type Behaviors",
+      "✂️ Signature Transitions",
+      "🎚️ SFX Beds",
+      "🎨 Accent Colors",
+      "🎥 Motion Language",
+      "💡 Lighting Ratios"
+    ]
+  }
+}
